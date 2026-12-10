@@ -5,6 +5,9 @@ Unreleased: Foundry v14 support
 - Fix the "Roll Twice!" hat result never announcing two hats, and a broken tag in the Criminal roll message.
 - Character and item sheets now use Foundry's ApplicationV2 framework (AppV1 is removed in v16): native DOM instead of jQuery, a DialogV2 delete confirmation, and ProseMirror editors for the biography and item descriptions.
 - Bear and Criminal now change in one update, and the window title shows "Character"/"Item" instead of a raw translation key.
+- Replace template.json (removed in v16) with data models. Existing characters and items load unchanged; stats saved as text become numbers.
+- The server now cleans the biography and item descriptions when they're saved.
+- On a sheet you can only view (e.g. as an Observer), the roll, transfer, add and delete controls are hidden instead of failing with permission errors.
 v1.3: 1/8/2023
 - System migration to Foundry v10
 - Added support for Items

@@ -27,7 +27,7 @@ export class HoneyHeistItemSheet extends HandlebarsApplicationMixin(ItemSheetV2)
 		return Object.assign(context, {
 			item,
 			system: item.system,
-			// No HTMLField behind template.json data, so sanitize before rendering.
+			// Server-side cleaning only covers text saved since htmlFields was declared.
 			description: await TextEditor.enrichHTML(foundry.utils.cleanHTML(item.system.description ?? ""), {
 				secrets: item.isOwner,
 				relativeTo: item

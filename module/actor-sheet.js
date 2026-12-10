@@ -37,15 +37,16 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 		const actor = this.actor;
 		const system = actor.system;
 		const TextEditor = foundry.applications.ux.TextEditor.implementation;
-		// System data from template.json has no HTMLField, so nothing has sanitized it
-		// server-side. Clean it before it's rendered as HTML.
+		// The server now cleans these HTML fields on every write (htmlFields in
+		// system.json), but text saved before that was never cleaned, so clean it here too.
 		const enrich = (html) => TextEditor.enrichHTML(foundry.utils.cleanHTML(html ?? ""), {
 			secrets: actor.isOwner,
 			relativeTo: actor
 		});
 
-		// The hat lists for the two extra hats can't contain "Roll Twice!" themselves.
-		const extraHats = { ...system.hats };
+		// The two extra hats can't themselves be "Roll Twice!".
+		const config = CONFIG.HONEYHEIST;
+		const extraHats = { ...config.hats };
 		delete extraHats["roll-twice"];
 
 		const items = [];
@@ -61,11 +62,12 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 		return Object.assign(context, {
 			actor,
 			system,
+			config,
 			extraHats,
 			showExtraHats: system.hat === "roll-twice",
 			// A stat at six means the end for this bear, so show it in red.
-			bearAtEnd: Number(system.stats.bear) === 6,
-			criminalAtEnd: Number(system.stats.criminal) === 6,
+			bearAtEnd: system.stats.bear === 6,
+			criminalAtEnd: system.stats.criminal === 6,
 			biography: await enrich(system.biography),
 			items
 		});
@@ -76,6 +78,7 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 	 * @this {HoneyHeistActorSheet}
 	 */
 	static async #onRollAttribute(event, target) {
+		if (!this.isEditable) return;
 		const roll = new Roll(target.dataset.roll, this.actor.getRollData());
 		await roll.evaluate();
 		const attribute = target.closest(".attribute");
@@ -101,6 +104,7 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 	 * @this {HoneyHeistActorSheet}
 	 */
 	static async #onTransferStat(event, target) {
+		if (!this.isEditable) return;
 		const isBearRoll = this._isBearRoll(target);
 		const isEnd = await this._updateStatsAsync(isBearRoll ? 1 : -1, null, isBearRoll);
 		if (!isEnd) {
@@ -116,9 +120,10 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 	 * @this {HoneyHeistActorSheet}
 	 */
 	static async #onRollStat(event, target) {
+		if (!this.isEditable) return;
 		const isBearRoll = this._isBearRoll(target);
 		const stats = this.actor.system.stats;
-		const currentValue = parseInt(isBearRoll ? stats.bear : stats.criminal, 10);
+		const currentValue = isBearRoll ? stats.bear : stats.criminal;
 		const roll = new Roll(target.dataset.roll, this.actor.getRollData());
 		await roll.evaluate();
 		const isSuccess = roll.total <= currentValue;
@@ -142,6 +147,7 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 
 	/** @this {HoneyHeistActorSheet} */
 	static async #onAddItem(event, target) {
+		if (!this.isEditable) return;
 		const [item] = await this.actor.createEmbeddedDocuments("Item", [
 			{ type: "item", name: game.i18n.localize("HH.NewItemName") }
 		]);
@@ -155,6 +161,7 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 
 	/** @this {HoneyHeistActorSheet} */
 	static async #onDeleteItem(event, target) {
+		if (!this.isEditable) return;
 		const item = this._getItem(target);
 		if (!item) return;
 		const confirmed = await foundry.applications.api.DialogV2.confirm({
@@ -196,10 +203,8 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 	}
 
 	async _updateStatsAsync(offset, roll, isBearRoll) {
-		// These stat values should always be numbers, but older actors
-		// may have them stored as strings.
-		let bearStat = parseInt(this.actor.system.stats.bear, 10);
-		let criminalStat = parseInt(this.actor.system.stats.criminal, 10);
+		// The data model keeps these as integers, even for actors saved as strings.
+		let { bear: bearStat, criminal: criminalStat } = this.actor.system.stats;
 
 		let endResult = (isBearRoll && bearStat === 6) || (!isBearRoll && criminalStat === 6);
 

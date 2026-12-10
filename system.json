@@ -13,6 +13,18 @@
       "flags": {}
     }
   ],
+  "documentTypes": {
+    "Actor": {
+      "character": {
+        "htmlFields": ["biography"]
+      }
+    },
+    "Item": {
+      "item": {
+        "htmlFields": ["description"]
+      }
+    }
+  },
   "esmodules": [
     "module/main.js"
   ],

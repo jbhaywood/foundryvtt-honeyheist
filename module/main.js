@@ -1,12 +1,18 @@
 import { HoneyHeistActor } from "./actor.js";
+import { CharacterData, ItemData } from "./data-models.js";
+import { HONEYHEIST } from "./config.js";
 import { HoneyHeistActorSheet } from "./actor-sheet.js";
 import { HoneyHeistItemSheet } from "./item-sheet.js";
 
 Hooks.once("init", async function () {
 	console.log(`HoneyHeist: Initializing`);
 
-	// Define custom Document classes
+	CONFIG.HONEYHEIST = HONEYHEIST;
+
+	// Define custom Document classes and the data models for each type
 	CONFIG.Actor.documentClass = HoneyHeistActor;
+	CONFIG.Actor.dataModels.character = CharacterData;
+	CONFIG.Item.dataModels.item = ItemData;
 
 	// Register sheet application classes
 	const { DocumentSheetConfig } = foundry.applications.apps;
