@@ -1,183 +1,198 @@
+const { HandlebarsApplicationMixin } = foundry.applications.api;
+const { ActorSheetV2 } = foundry.applications.sheets;
+
 /**
- * Extend the basic ActorSheet
- * @extends {ActorSheet}
+ * The Honey Heist character sheet.
+ * @extends {ActorSheetV2}
  */
-
-
-export class HoneyHeistActorSheet extends foundry.appv1.sheets.ActorSheet {
+export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	/** @override */
-	static get defaultOptions() {
-		return foundry.utils.mergeObject(super.defaultOptions, {
-			classes: ["honeyheist", "sheet", "actor"],
+	static DEFAULT_OPTIONS = {
+		classes: ["honeyheist", "actor", "themed", "theme-light"],
+		position: { width: 750, height: 625 },
+		window: { resizable: false },
+		form: { submitOnChange: true },
+		actions: {
+			rollAttribute: HoneyHeistActorSheet.#onRollAttribute,
+			transferStat: HoneyHeistActorSheet.#onTransferStat,
+			rollStat: HoneyHeistActorSheet.#onRollStat,
+			addItem: HoneyHeistActorSheet.#onAddItem,
+			editItem: HoneyHeistActorSheet.#onEditItem,
+			deleteItem: HoneyHeistActorSheet.#onDeleteItem,
+			rollItem: HoneyHeistActorSheet.#onRollItem
+		}
+	};
+
+	/** @override */
+	static PARTS = {
+		sheet: {
 			template: "systems/honey-heist/templates/actor-sheet.html",
-			width: 750,
-			height: 625,
-			scrollY: [ "hh-item-list" ],
-            dragDrop: [{ dropSelector: null, dragSelector: '[draggable]' }],
-			resizable: false
-		});
-	}
+			scrollable: [".hh-item-list"]
+		}
+	};
 
 	/** @override */
-	getData(options) {
-		let baseData = super.getData(options);
-		let sheetData = {};
-		sheetData = baseData.data;  // needed to handle the new 0.8.x data depth
-		sheetData.actor = this.actor.toObject(false);  // needed for actor.x handlebars
-		sheetData.editable = this.options.editable;  // needed to fix TinyMCE due to missing editable parameter
-		console.debug("Actor Sheet Data:", sheetData)
-		return sheetData;
-	}
+	async _prepareContext(options) {
+		const context = await super._prepareContext(options);
+		const actor = this.actor;
+		const system = actor.system;
+		const TextEditor = foundry.applications.ux.TextEditor.implementation;
+		const enrich = (html) => TextEditor.enrichHTML(html ?? "", { secrets: actor.isOwner, relativeTo: actor });
 
-	/** @override */
-	activateListeners(html) {
-		super.activateListeners(html);
+		// The hat lists for the two extra hats can't contain "Roll Twice!" themselves.
+		const extraHats = { ...system.hats };
+		delete extraHats["roll-twice"];
 
-		html.find(".attribute-roll").click(async (ev) => {
-			const roller = $(ev.currentTarget);
-			const roll = new Roll(roller.data("roll"), this.actor.getRollData());
-			await roll.evaluate();
-			const parent = roller.parent("div");
-			const label = parent.find("label").get(0).innerText;
-			const select = parent.find("select").get(0);
-			const attributeName = select.name;
-			const option = select.options[roll.total - 1];
-
-			await this.actor.update({ [attributeName]: option.value });
-
-			// If you roll an 8 on the d8 hat roll (a total of 9 with the +1 offset
-			// for the "Roll" placeholder option), you get two hats! The extra hat
-			// fields are shown by the renderHoneyHeistActorSheet hook on re-render.
-			if (attributeName === "system.hat" && roll.total === 9) {
-				roll.toMessage({
-					user: game.user.id,  // avoid deprecation warning, backwards compatible
-					speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-					content: `<h2>${label} Roll</h2><h3>${option.innerText} You get two hats!!</h3>`
-				});
-			} else {
-				roll.toMessage({
-					user: game.user.id,  // avoid deprecation warning, backwards compatible
-					speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-					content: `<h2>${label} Roll</h2><h3>${option.innerText}</h3>`
-				});
-			}
-		});
-
-		html.find(".stat-button").click((ev) => {
-			const isBearRoll = this._isBearRoll(ev.currentTarget);
-			const updateValue = isBearRoll ? 1 : -1;
-			this._updateStatsAsync(updateValue, null, isBearRoll).then((isEnd) => {
-
-				if (!isEnd) {
-					ChatMessage.create({
-						content: isBearRoll
-							? game.i18n.localize("HH.CriminalToBear")
-							: game.i18n.localize("HH.BearToCriminal"),
-						user: game.user.id,
-						speaker: ChatMessage.getSpeaker({ actor: this.actor })
-					});
-				}
+		const items = [];
+		for (const item of actor.items) {
+			items.push({
+				id: item.id,
+				name: item.name,
+				img: item.img,
+				description: await enrich(item.system.description)
 			});
+		}
+
+		return Object.assign(context, {
+			actor,
+			system,
+			extraHats,
+			showExtraHats: system.hat === "roll-twice",
+			// A stat at six means the end for this bear, so show it in red.
+			bearAtEnd: Number(system.stats.bear) === 6,
+			criminalAtEnd: Number(system.stats.criminal) === 6,
+			biography: await enrich(system.biography),
+			items
 		});
+	}
 
-		html.find(".stat-roll-single, .stat-roll-double").click(async (ev) => {
-			const isBearRoll = this._isBearRoll(ev.currentTarget);
-			const roller = $(ev.currentTarget);
-			const input = roller.siblings(".stat-value").get(0);
-			const currentValue = parseInt(input.value);
-			const roll = new Roll(roller.data("roll"), this.actor.getRollData());
-			await roll.evaluate();
-			const isSuccess = roll.total <= currentValue;
-			const rollSuccess = isSuccess ? game.i18n.localize("HH.Success") : game.i18n.localize("HH.Failed");
-			const actionMessage = isSuccess
-				? game.i18n.localize("HH.GreedMessage")
-				: game.i18n.localize("HH.FrustrationMessage");
-			const chatMessage = isBearRoll
-				? `${game.i18n.localize("HH.RollForBear")}: ${rollSuccess}. <p>${actionMessage}</p>`
-				: `${game.i18n.localize("HH.RollForCriminal")}: ${rollSuccess}. <p>${actionMessage}</p>`;
+	/**
+	 * Roll a random value for one of the attribute selects (descriptor, type, role, hat).
+	 * @this {HoneyHeistActorSheet}
+	 */
+	static async #onRollAttribute(event, target) {
+		const roll = new Roll(target.dataset.roll, this.actor.getRollData());
+		await roll.evaluate();
+		const attribute = target.closest(".attribute");
+		const label = attribute.querySelector("label").innerText;
+		const select = attribute.querySelector("select");
+		const attributeName = select.name;
+		// Option 0 is the "Roll" placeholder, so the +1 on each formula skips it.
+		const option = select.options[roll.total - 1];
 
-			// FRUSTRATION: When the plan fails and you run into
-			// difficulty, move one point from Criminal into Bear.
-			// GREED: When the plan goes off without a hitch, move
-			// one point from Bear into Criminal.
-			const isEnd = await this._updateStatsAsync(isSuccess ? -1 : 1, roll, isBearRoll);
-			
-			if (!isEnd) {
-				roll.toMessage({
-					user: game.user.id,  // avoid deprecation warning, backwards compatible
-					speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-					flavor: chatMessage
-				});
-			}
+		await this.actor.update({ [attributeName]: option.value });
+
+		// If you roll an 8 on the d8 hat roll (a total of 9 with the +1 offset),
+		// you get two hats! The extra hat fields appear when the sheet re-renders.
+		const twoHats = attributeName === "system.hat" && roll.total === 9;
+		await roll.toMessage({
+			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+			content: `<h2>${label} Roll</h2><h3>${option.innerText}${twoHats ? " You get two hats!!" : ""}</h3>`
 		});
+	}
 
-		html.find(".add-item").click(async (ev) => {
-			let item = await this.actor.createEmbeddedDocuments("Item", [{type: "item", name: game.i18n.localize('HH.NewItemName')}]);
-			await item[0].sheet.render(true);
+	/**
+	 * Manually move a point into Bear or Criminal.
+	 * @this {HoneyHeistActorSheet}
+	 */
+	static async #onTransferStat(event, target) {
+		const isBearRoll = this._isBearRoll(target);
+		const isEnd = await this._updateStatsAsync(isBearRoll ? 1 : -1, null, isBearRoll);
+		if (!isEnd) {
+			await ChatMessage.create({
+				content: game.i18n.localize(isBearRoll ? "HH.CriminalToBear" : "HH.BearToCriminal"),
+				speaker: ChatMessage.getSpeaker({ actor: this.actor })
+			});
+		}
+	}
+
+	/**
+	 * Roll against Bear or Criminal, with one die or two (keep lowest).
+	 * @this {HoneyHeistActorSheet}
+	 */
+	static async #onRollStat(event, target) {
+		const isBearRoll = this._isBearRoll(target);
+		const stats = this.actor.system.stats;
+		const currentValue = parseInt(isBearRoll ? stats.bear : stats.criminal, 10);
+		const roll = new Roll(target.dataset.roll, this.actor.getRollData());
+		await roll.evaluate();
+		const isSuccess = roll.total <= currentValue;
+		const rollSuccess = game.i18n.localize(isSuccess ? "HH.Success" : "HH.Failed");
+		const actionMessage = game.i18n.localize(isSuccess ? "HH.GreedMessage" : "HH.FrustrationMessage");
+		const rollFor = game.i18n.localize(isBearRoll ? "HH.RollForBear" : "HH.RollForCriminal");
+
+		// FRUSTRATION: When the plan fails and you run into
+		// difficulty, move one point from Criminal into Bear.
+		// GREED: When the plan goes off without a hitch, move
+		// one point from Bear into Criminal.
+		const isEnd = await this._updateStatsAsync(isSuccess ? -1 : 1, roll, isBearRoll);
+
+		if (!isEnd) {
+			await roll.toMessage({
+				speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+				flavor: `${rollFor}: ${rollSuccess}. <p>${actionMessage}</p>`
+			});
+		}
+	}
+
+	/** @this {HoneyHeistActorSheet} */
+	static async #onAddItem(event, target) {
+		const [item] = await this.actor.createEmbeddedDocuments("Item", [
+			{ type: "item", name: game.i18n.localize("HH.NewItemName") }
+		]);
+		item?.sheet.render({ force: true });
+	}
+
+	/** @this {HoneyHeistActorSheet} */
+	static async #onEditItem(event, target) {
+		this._getItem(target)?.sheet.render({ force: true });
+	}
+
+	/** @this {HoneyHeistActorSheet} */
+	static async #onDeleteItem(event, target) {
+		const item = this._getItem(target);
+		if (!item) return;
+		const confirmed = await foundry.applications.api.DialogV2.confirm({
+			window: { title: `${game.i18n.localize("HH.ConfirmItemDelete")}: ${item.name}` },
+			content: `<p>${game.i18n.localize("HH.ConfirmItemDeleteText")}</p>`,
+			rejectClose: false,
+			modal: true
 		});
+		if (confirmed) await item.delete();
+	}
 
-		html.find(".item-edit").click(async (ev) => {
-			const itemID = $(ev.currentTarget).parents("[data-item-id]")[0].dataset.itemId;
-			const item = this.actor.items.get(itemID);
-			if (item) { item.sheet.render(true); }
+	/** @this {HoneyHeistActorSheet} */
+	static async #onRollItem(event, target) {
+		const item = this._getItem(target);
+		if (!item) return;
+		await ChatMessage.create({
+			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+			content: `
+				<div class="honeyheist">
+					<div class="chatItem flexrow">
+						<div class="item-image" tabindex="0" aria-label="${item.name}" style="background-image: url('${item.img}')"></div>
+						<h4>${item.name}</h4>
+					</div>
+				</div>
+				<div>${item.system.description}</div>`
 		});
+	}
 
-		html.find(".item-delete").click(async (ev) => {
-			const itemID = $(ev.currentTarget).parents("[data-item-id]")[0].dataset.itemId;
-			const item = this.actor.items.get(itemID);
-
-			new Dialog({
-				title: `${game.i18n.localize("HH.ConfirmItemDelete")}: ${item.name}`,
-				content: game.i18n.localize("HH.ConfirmItemDeleteText"),
-				buttons: {
-					yes: {
-						icon: "<i class='fas fa-check'></i>",
-						label: game.i18n.localize("Yes"),
-						callback: async (html) => {
-							await item.delete();
-						}
-					},
-					no: {
-						icon: "<i class='fas fa-times'></i>",
-						label: game.i18n.localize("No")
-					}
-				},
-				default: "no"
-			}).render(true);
-		});
-
-		html.find(".item-roll").click(async (ev) => {
-			const itemID = $(ev.currentTarget).parents("[data-item-id]")[0].dataset.itemId;
-			const item = this.actor.items.get(itemID);
-			const messageData = {
-				speaker: ChatMessage.getSpeaker({actor: this.actor}),
-				content: `
-					<div class="honeyheist">
-						<div class="chatItem flexrow">
-							<div class="item-image" tabindex="0" aria-label="${item.name}" style="background-image: url('${item.img}')"></div>
-							<h4>${item.name}</h4>
-						</div>
-			  		</div>
-	  				<div>${item.getRollData().description}</div>`
-			}
-
-			await ChatMessage.create(messageData);
-		})
+	/**
+	 * Find the embedded Item for a control inside an item row.
+	 * @param {HTMLElement} target
+	 * @returns {Item|undefined}
+	 */
+	_getItem(target) {
+		const itemId = target.closest("[data-item-id]")?.dataset.itemId;
+		return this.actor.items.get(itemId);
 	}
 
 	async _updateStatsAsync(offset, roll, isBearRoll) {
-		let bearStat = this.actor.system.stats.bear;
-		let criminalStat = this.actor.system.stats.criminal;
-
-		// These stat values should always be numbers, but sometimes 
-		// they get returned as strings and I don't know why.
-		if (typeof bearStat === "string") {
-			bearStat = parseInt(bearStat);
-		}
-
-		if (typeof criminalStat === "string") {
-			criminalStat = parseInt(criminalStat);
-		}
+		// These stat values should always be numbers, but older actors
+		// may have them stored as strings.
+		let bearStat = parseInt(this.actor.system.stats.bear, 10);
+		let criminalStat = parseInt(this.actor.system.stats.criminal, 10);
 
 		let endResult = (isBearRoll && bearStat === 6) || (!isBearRoll && criminalStat === 6);
 
@@ -188,44 +203,20 @@ export class HoneyHeistActorSheet extends foundry.appv1.sheets.ActorSheet {
 
 			// Only need to check one or the other stat value to make sure they're in the 0-6 range.
 			if (bearStat >= 0 && bearStat <= 6) {
-				// Set the new values in the sheet.
-				await this.actor.update({ "system.stats.bear": bearStat });
-				await this.actor.update({ "system.stats.criminal": criminalStat });
+				await this.actor.update({ "system.stats.bear": bearStat, "system.stats.criminal": criminalStat });
 
 				// Check to see if either the bear or criminal stat has reached 6,
 				// which means it's the end for this bear.
-				if (bearStat === 6) {
-					endResult = true;
+				let endMessage = null;
+				if (bearStat === 6) endMessage = "HH.BearEndMessage";
+				else if (criminalStat === 6) endMessage = "HH.CriminalEndMessage";
 
-					if (roll) {
-						roll.toMessage({
-							user: game.user.id,  // avoid deprecation warning, backwards compatible
-							speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-							flavor: game.i18n.localize("HH.BearEndMessage")
-						});
-					} else {
-						ChatMessage.create({
-							user: game.user.id,  // avoid deprecation warning, backwards compatible
-							speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-							content: game.i18n.localize("HH.BearEndMessage")
-						});
-					}
-				} else if (criminalStat === 6) {
+				if (endMessage) {
 					endResult = true;
-
-					if (roll) {
-						roll.toMessage({
-							user: game.user.id,  // avoid deprecation warning, backwards compatible
-							speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-							flavor: game.i18n.localize("HH.CriminalEndMessage")
-						});
-					} else {
-						ChatMessage.create({
-							user: game.user.id,  // avoid deprecation warning, backwards compatible
-							speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-							content: game.i18n.localize("HH.CriminalEndMessage")
-						});
-					}
+					const speaker = ChatMessage.getSpeaker({ actor: this.actor });
+					const text = game.i18n.localize(endMessage);
+					if (roll) await roll.toMessage({ speaker, flavor: text });
+					else await ChatMessage.create({ speaker, content: text });
 				}
 			}
 		}
@@ -234,6 +225,6 @@ export class HoneyHeistActorSheet extends foundry.appv1.sheets.ActorSheet {
 	}
 
 	_isBearRoll(element) {
-		return element.parentElement.id === "stat-bear";
+		return element.closest("#stat-bear") !== null;
 	}
 }

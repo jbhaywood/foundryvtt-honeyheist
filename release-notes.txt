@@ -3,6 +3,8 @@ Unreleased: Foundry v14 support
 - Character sheet: replace the {{#select}} helper, which v14 removed, with {{selectOptions}}.
 - Roll tables: use the "text" result type and "description" field, which v14 requires.
 - Fix the "Roll Twice!" hat result never announcing two hats, and a broken tag in the Criminal roll message.
+- Character and item sheets now use Foundry's ApplicationV2 framework (AppV1 is removed in v16): native DOM instead of jQuery, a DialogV2 delete confirmation, and ProseMirror editors for the biography and item descriptions.
+- Bear and Criminal now change in one update, and the window title shows "Character"/"Item" instead of a raw translation key.
 v1.3: 1/8/2023
 - System migration to Foundry v10
 - Added support for Items
