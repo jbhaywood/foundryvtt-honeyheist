@@ -5,8 +5,8 @@
   "results": [
     {
       "_id": "3nPbgMfp6wYJQetU",
-      "type": 0,
-      "text": "This place is rigged to blow!",
+      "type": "text",
+      "description": "This place is rigged to blow!",
       "weight": 1,
       "range": [
         1,
@@ -22,8 +22,8 @@
     },
     {
       "_id": "W7mZOQhBx0j3BbHq",
-      "type": 0,
-      "text": "The cops are en route!",
+      "type": "text",
+      "description": "The cops are en route!",
       "weight": 1,
       "range": [
         2,
@@ -39,8 +39,8 @@
     },
     {
       "_id": "2TZB7BWtKjiAqC0z",
-      "type": 0,
-      "text": "Look - a rival team of bears!",
+      "type": "text",
+      "description": "Look - a rival team of bears!",
       "weight": 1,
       "range": [
         3,
@@ -56,8 +56,8 @@
     },
     {
       "_id": "HVRkdJ2QcRNR1ZFV",
-      "type": 0,
-      "text": "They've been set up!",
+      "type": "text",
+      "description": "They've been set up!",
       "weight": 1,
       "range": [
         4,
@@ -73,8 +73,8 @@
     },
     {
       "_id": "ad1Mi0yrOAfzQiEN",
-      "type": 0,
-      "text": "The prize is a fake!",
+      "type": "text",
+      "description": "The prize is a fake!",
       "weight": 1,
       "range": [
         5,
@@ -90,8 +90,8 @@
     },
     {
       "_id": "MnkRXWqiy4gY0oLf",
-      "type": 0,
-      "text": "The bees are angry!",
+      "type": "text",
+      "description": "The bees are angry!",
       "weight": 1,
       "range": [
         6,

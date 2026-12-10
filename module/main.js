@@ -5,12 +5,8 @@ import { HoneyHeistItemSheet } from "./item-sheet.js";
 Hooks.once("init", async function () {
 	console.log(`HoneyHeist: Initializing`);
 
-	// Define custom Entity classes
-	if (foundry.utils.isNewerVersion(game.data.version, "0.8.0")) {
-		CONFIG.Actor.documentClass = HoneyHeistActor;
-	} else {
-		CONFIG.Actor.entityClass = HoneyHeistActor;
-	}
+	// Define custom Document classes
+	CONFIG.Actor.documentClass = HoneyHeistActor;
 
 	// Register sheet application classes
 	foundry.documents.collections.Actors.unregisterSheet("core", foundry.appv1.sheets.ActorSheet);
@@ -40,20 +36,14 @@ Hooks.once("ready", async function () {
 		Twist: "/systems/honey-heist/resources/roll-tables/fvtt-RollTable-Twist.json"
 	};
 
-	if (foundry.utils.isNewerVersion(game.data.version, "0.8.0")) {
-		for (const document of game.collections.get("RollTable").contents) {
-			existingRollTables.push(document.name);
-		}
-	} else {
-		for (const document of RollTable.collection.entities) {
-			existingRollTables.push(document.name);
-		}
+	for (const document of game.tables.contents) {
+		existingRollTables.push(document.name);
 	}
 
 	for (let [key, value] of Object.entries(rollTables)) {
 		if (existingRollTables.indexOf(key) === -1) {
-			const rollTable = await $.getJSON(value).then();
-			rollTablesToAdd.push(rollTable);
+			const response = await fetch(value);
+			rollTablesToAdd.push(await response.json());
 		}
 	}
 

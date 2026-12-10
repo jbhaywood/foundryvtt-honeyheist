@@ -4,9 +4,8 @@
   "description": "It's HoneyCon. You are going to undertake the greatest heist the world has ever seen.",
   "version": "1.72",
   "compatibility": {
-    "minimum": "10",
-    "verified": "13",
-    "maximum": "13"
+    "minimum": "13",
+    "verified": "14"
   },
   "authors": [
     {

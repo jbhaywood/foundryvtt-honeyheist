@@ -4,8 +4,8 @@
   "results": [
     {
       "_id": "eXiHC9vMQTrsgqUl",
-      "type": 0,
-      "text": "Armed guards",
+      "type": "text",
+      "description": "Armed guards",
       "weight": 1,
       "range": [
         1,
@@ -21,8 +21,8 @@
     },
     {
       "_id": "gFy9yQkaeOLxZwuJ",
-      "type": 0,
-      "text": "Electronically locked doors",
+      "type": "text",
+      "description": "Electronically locked doors",
       "weight": 1,
       "range": [
         2,
@@ -38,8 +38,8 @@
     },
     {
       "_id": "hjPxDHRvskvkqdbc",
-      "type": 0,
-      "text": "Laser tripwire grids",
+      "type": "text",
+      "description": "Laser tripwire grids",
       "weight": 1,
       "range": [
         3,
@@ -55,8 +55,8 @@
     },
     {
       "_id": "15zfM2MtCOKYw10b",
-      "type": 0,
-      "text": "CCTV network",
+      "type": "text",
+      "description": "CCTV network",
       "weight": 1,
       "range": [
         4,
@@ -72,8 +72,8 @@
     },
     {
       "_id": "mVxexxX5OCwrkQjV",
-      "type": 0,
-      "text": "\"Impenetrable\" Vault",
+      "type": "text",
+      "description": "\"Impenetrable\" Vault",
       "weight": 1,
       "range": [
         5,
@@ -89,8 +89,8 @@
     },
     {
       "_id": "vTR8rtkbSVuAoKNb",
-      "type": 0,
-      "text": "Poison gas",
+      "type": "text",
+      "description": "Poison gas",
       "weight": 1,
       "range": [
         6,
