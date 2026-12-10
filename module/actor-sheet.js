@@ -19,9 +19,28 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 			addItem: HoneyHeistActorSheet.#onAddItem,
 			editItem: HoneyHeistActorSheet.#onEditItem,
 			deleteItem: HoneyHeistActorSheet.#onDeleteItem,
-			rollItem: HoneyHeistActorSheet.#onRollItem
+			rollItem: HoneyHeistActorSheet.#onRollItem,
+			rollDisguise: HoneyHeistActorSheet.#onRollDisguise,
+			checkHuman: HoneyHeistActorSheet.#onCheckHuman
 		}
 	};
+
+	/** Whether the optional disguise rules are switched on for this world. */
+	static get disguisesEnabled() {
+		return game.settings.get("honey-heist", "disguises");
+	}
+
+	/** The sheet is taller when it has the Disguise section. */
+	static get sheetHeight() {
+		return this.disguisesEnabled ? 800 : 625;
+	}
+
+	/** @override */
+	_initializeApplicationOptions(options) {
+		options = super._initializeApplicationOptions(options);
+		options.position.height = HoneyHeistActorSheet.sheetHeight;
+		return options;
+	}
 
 	/** @override */
 	static PARTS = {
@@ -69,8 +88,31 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 			bearAtEnd: system.stats.bear === 6,
 			criminalAtEnd: system.stats.criminal === 6,
 			biography: await enrich(system.biography),
-			items
+			items,
+			...this._prepareDisguise()
 		});
+	}
+
+	/** Context for the optional Disguise section. */
+	_prepareDisguise() {
+		const disguisesEnabled = HoneyHeistActorSheet.disguisesEnabled;
+		if (!disguisesEnabled) return { disguisesEnabled };
+		const tables = CONFIG.HONEYHEIST.disguise;
+		const disguise = this.actor.system.disguise;
+		const slot = (field, label, choices) => ({ field, label: game.i18n.localize(label), choices, value: disguise[field] });
+		const signed = (n) => (n > 0 ? `+${n}` : `\u2212${-n}`);
+		const accessories = tables.accessory.map((name, i) => (i ? `${name} (${signed(tables.accessoryModifier[i])})` : name));
+		return {
+			disguisesEnabled,
+			disguiseSlots: [
+				slot("colour", "HH.DisguiseColour", tables.colour),
+				slot("top", "HH.DisguiseTop", tables.top),
+				slot("pattern", "HH.DisguisePattern", tables.pattern),
+				slot("bottom", "HH.DisguiseBottom", tables.bottom),
+				{ ...slot("accessory", "HH.DisguiseAccessory", accessories), optional: true }
+			],
+			hbs: disguise.hbs ?? "\u2014"
+		};
 	}
 
 	/**
@@ -189,6 +231,52 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 					</div>
 				</div>
 				<div>${cleanHTML(item.system.description ?? "")}</div>`
+		});
+	}
+
+	/**
+	 * Roll a d6 for one piece of the disguise. The accessory roll is optional,
+	 * since it can lower the Human Believability Score.
+	 * @this {HoneyHeistActorSheet}
+	 */
+	static async #onRollDisguise(event, target) {
+		if (!this.isEditable) return;
+		const field = target.dataset.field;
+		const tables = CONFIG.HONEYHEIST.disguise;
+		const roll = await new Roll("1d6").evaluate();
+		await this.actor.update({ [`system.disguise.${field}`]: roll.total });
+
+		const label = target.closest(".disguise-slot").querySelector("label").innerText;
+		let result = tables[field][roll.total];
+		if (field === "accessory") {
+			const modifier = tables.accessoryModifier[roll.total];
+			result += ` (${modifier > 0 ? "+" : "\u2212"}${Math.abs(modifier)} HBS)`;
+		}
+		const hbs = this.actor.system.disguise.hbs;
+		const hbsLine = hbs === null ? "" : `<p>${game.i18n.localize("HH.HBSLong")}: <strong>${hbs}</strong></p>`;
+		await roll.toMessage({
+			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+			content: `<h2>${label} Roll</h2><h3>${foundry.utils.escapeHTML(result)}</h3>${hbsLine}`
+		});
+	}
+
+	/**
+	 * When humans see the bear, the Bear Master rolls 4d6: equal to or under the
+	 * HBS passes as human. This only rolls dice, so a read-only sheet can use it.
+	 * @this {HoneyHeistActorSheet}
+	 */
+	static async #onCheckHuman(event, target) {
+		const hbs = this.actor.system.disguise.hbs;
+		if (hbs === null) {
+			ui.notifications.warn("HH.HumanCheckNeedsOutfit", { localize: true });
+			return;
+		}
+		const roll = await new Roll("4d6").evaluate();
+		const passes = roll.total <= hbs;
+		const outcome = game.i18n.localize(passes ? "HH.PassesAsHuman" : "HH.Outed");
+		await roll.toMessage({
+			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
+			flavor: `${game.i18n.localize("HH.HumanCheck")} (HBS ${hbs}): ${game.i18n.localize(passes ? "HH.Success" : "HH.Failed")}. <p>${outcome}</p>`
 		});
 	}
 

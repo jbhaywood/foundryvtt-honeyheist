@@ -39,5 +39,22 @@
 	"HH.ConfirmItemDelete": "Confirm Deletion of Item",
 	"HH.ConfirmItemDeleteText": "Are you sure you wish to delete this item?",
 	"TYPES.Actor.character": "Character",
-	"TYPES.Item.item": "Item"
+	"TYPES.Item.item": "Item",
+	"HH.DisguiseTitle": "Disguise",
+	"HH.DisguiseColour": "Colour",
+	"HH.DisguiseTop": "Top",
+	"HH.DisguisePattern": "Pattern",
+	"HH.DisguiseBottom": "Bottoms",
+	"HH.DisguiseAccessory": "Accessory",
+	"HH.DisguiseRollTooltip": "Roll for this piece of your disguise",
+	"HH.DisguiseAccessoryTooltip": "Optional: roll for an accessory. It can raise or lower your HBS.",
+	"HH.HBS": "HBS",
+	"HH.HBSLong": "Human Believability Score",
+	"HH.HumanCheck": "Pass as human?",
+	"HH.HumanCheckTooltip": "When humans see you, the Bear Master rolls 4d6. Equal to or under your HBS, you pass as a human.",
+	"HH.HumanCheckNeedsOutfit": "Roll all four pieces of the outfit first.",
+	"HH.PassesAsHuman": "You pass as a human. Those humans are pretty dumb.",
+	"HH.Outed": "You arouse suspicion, or you're instantly outed!",
+	"HH.SettingDisguisesName": "Use the fan-made disguise rules",
+	"HH.SettingDisguisesHint": "Adds a Disguise section to character sheets: roll your \"Human Clothes\" for a Human Believability Score (HBS), and roll against it when humans see you. Disguise table: fan-made, included with Honey Heist on itch.io; author uncredited."
 }
