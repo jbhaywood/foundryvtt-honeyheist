@@ -37,7 +37,12 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 		const actor = this.actor;
 		const system = actor.system;
 		const TextEditor = foundry.applications.ux.TextEditor.implementation;
-		const enrich = (html) => TextEditor.enrichHTML(html ?? "", { secrets: actor.isOwner, relativeTo: actor });
+		// System data from template.json has no HTMLField, so nothing has sanitized it
+		// server-side. Clean it before it's rendered as HTML.
+		const enrich = (html) => TextEditor.enrichHTML(foundry.utils.cleanHTML(html ?? ""), {
+			secrets: actor.isOwner,
+			relativeTo: actor
+		});
 
 		// The hat lists for the two extra hats can't contain "Roll Twice!" themselves.
 		const extraHats = { ...system.hats };
@@ -165,16 +170,18 @@ export class HoneyHeistActorSheet extends HandlebarsApplicationMixin(ActorSheetV
 	static async #onRollItem(event, target) {
 		const item = this._getItem(target);
 		if (!item) return;
+		const { escapeHTML, cleanHTML } = foundry.utils;
+		const name = escapeHTML(item.name);
 		await ChatMessage.create({
 			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
 			content: `
 				<div class="honeyheist">
 					<div class="chatItem flexrow">
-						<div class="item-image" tabindex="0" aria-label="${item.name}" style="background-image: url('${item.img}')"></div>
-						<h4>${item.name}</h4>
+						<div class="item-image" tabindex="0" aria-label="${name}" style="background-image: url('${escapeHTML(item.img)}')"></div>
+						<h4>${name}</h4>
 					</div>
 				</div>
-				<div>${item.system.description}</div>`
+				<div>${cleanHTML(item.system.description ?? "")}</div>`
 		});
 	}
 
