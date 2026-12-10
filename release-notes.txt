@@ -8,6 +8,7 @@ Unreleased: Foundry v14 support
 - Replace template.json (removed in v16) with data models. Existing characters and items load unchanged; stats saved as text become numbers.
 - The server now cleans the biography and item descriptions when they're saved.
 - On a sheet you can only view (e.g. as an Observer), the roll, transfer, add and delete controls are hidden instead of failing with permission errors.
+- Fix the "Trilby" hat label and a typo in the Organizer table (new worlds only; existing tables keep their text).
 v1.3: 1/8/2023
 - System migration to Foundry v10
 - Added support for Items

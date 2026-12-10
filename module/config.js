@@ -33,7 +33,7 @@ export const HONEYHEIST = {
 	},
 	hats: {
 		none: "Roll",
-		tribly: "Tribly",
+		tribly: "Trilby",
 		top: "Top",
 		bowler: "Bowler",
 		"flat-cap": "Flat Cap",
