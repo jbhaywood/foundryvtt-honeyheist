@@ -179,3 +179,46 @@
 		border: none;
 	}
 }
+
+// ApplicationV2 sheets. The global .window-app rules in foundry-overrides.less
+// only reach AppV1 windows, so give the Honey Heist sheets their look here.
+.honeyheist.application {
+	font-family: Body;
+	color: @textColorOld;
+	// Core v14 sizes headings for the whole page (48px h1 and down) and makes
+	// inputs taller; scale them back to what the sheet layout was built for.
+	--font-h1-size: 2em;
+	--font-h2-size: 1.5em;
+	--font-h3-size: 1.25em;
+	--font-h4-size: 1em;
+	--input-height: 26px;
+
+	.window-header {
+		background: @medDarkColor;
+		color: @lightColor;
+		border-bottom: 1px solid @darkColor;
+	}
+	.window-content {
+		background: @lightColor;
+		color: @textColorOld;
+	}
+	// The big name fields shouldn't take the 26px input height above.
+	h1 input {
+		height: auto;
+	}
+	h4 {
+		font-family: Body;
+	}
+	.attribute[hidden] {
+		display: none;
+	}
+	prose-mirror {
+		min-height: 150px;
+		max-height: 260px;
+		overflow-y: auto;
+	}
+	.item-controls a,
+	.add-item {
+		cursor: pointer;
+	}
+}

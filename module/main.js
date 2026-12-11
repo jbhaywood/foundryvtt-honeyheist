@@ -1,24 +1,29 @@
 import { HoneyHeistActor } from "./actor.js";
+import { CharacterData, ItemData } from "./data-models.js";
+import { HONEYHEIST } from "./config.js";
 import { HoneyHeistActorSheet } from "./actor-sheet.js";
 import { HoneyHeistItemSheet } from "./item-sheet.js";
 
 Hooks.once("init", async function () {
 	console.log(`HoneyHeist: Initializing`);
 
-	// Define custom Document classes
+	CONFIG.HONEYHEIST = HONEYHEIST;
+
+	// Define custom Document classes and the data models for each type
 	CONFIG.Actor.documentClass = HoneyHeistActor;
+	CONFIG.Actor.dataModels.character = CharacterData;
+	CONFIG.Item.dataModels.item = ItemData;
 
 	// Register sheet application classes
-	foundry.documents.collections.Actors.unregisterSheet("core", foundry.appv1.sheets.ActorSheet);
-	foundry.documents.collections.Actors.registerSheet("honeyheist", HoneyHeistActorSheet, { label: "Honey Heist Character Sheet (Default)", makeDefault: true });
+	const { DocumentSheetConfig } = foundry.applications.apps;
+	DocumentSheetConfig.registerSheet(Actor, "honeyheist", HoneyHeistActorSheet, { label: "Honey Heist Character Sheet (Default)", makeDefault: true });
+	DocumentSheetConfig.registerSheet(Item, "honeyheist", HoneyHeistItemSheet, { label: "Honey Heist Item Sheet (Default)", makeDefault: true });
 
-	foundry.documents.collections.Items.unregisterSheet("core", foundry.appv1.sheets.ItemSheet);
-	foundry.documents.collections.Items.registerSheet("honeyheist", HoneyHeistItemSheet, { label: "Honey Heist Item Sheet (Default)", makeDefault: true });
-
-	Handlebars.registerHelper("removeProperty", function (obj, property) {
-		delete obj[property];
-		return obj;
-	});
+	// Load the sheet templates up front so the first sheet opens without a fetch.
+	foundry.applications.handlebars.loadTemplates([
+		"systems/honey-heist/templates/actor-sheet.html",
+		"systems/honey-heist/templates/item-sheet.html"
+	]);
 
 	// CONFIG.debug.hooks = true;
 });
@@ -48,31 +53,4 @@ Hooks.once("ready", async function () {
 	}
 
 	RollTable.create(rollTablesToAdd);
-});
-
-Hooks.on("renderHoneyHeistActorSheet", (ev) => {
-	// Color a stat red if it's value is six.
-	const root = ev.element[0];
-	const bearStatElement = root.querySelector("#stat-bear .stat-value");
-	const criminalStatElement = root.querySelector("#stat-criminal .stat-value");
-	let bearVal = parseInt(bearStatElement.value, 10);
-	let criminalVal = parseInt(criminalStatElement.value, 10);
-
-	if (bearVal === 6) {
-		bearStatElement.classList.add("error-red");
-	} else if (criminalVal === 6) {
-		criminalStatElement.classList.add("error-red");
-	}
-
-	// Show the extra hat options if the initial hat stat is 'roll-twice'.
-	const hatRollElement = root.querySelector("#hat-roll");
-	if (hatRollElement.value === "roll-twice") {
-		for (const elem of root.querySelectorAll(".hat2")) {
-			elem.style.display = "";
-		}
-	} else {
-		for (const elem of root.querySelectorAll(".hat2")) {
-			elem.style.display = "none";
-		}
-	}
 });
