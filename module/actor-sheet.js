@@ -45,9 +45,10 @@ export class HoneyHeistActorSheet extends foundry.appv1.sheets.ActorSheet {
 
 			await this.actor.update({ [attributeName]: option.value });
 
-			// If you roll an 8 on a hat roll, you get two hats!
-			if (attributeName === "data.hat" && roll.total === 9) {
-				$(".hat2").show();
+			// If you roll an 8 on the d8 hat roll (a total of 9 with the +1 offset
+			// for the "Roll" placeholder option), you get two hats! The extra hat
+			// fields are shown by the renderHoneyHeistActorSheet hook on re-render.
+			if (attributeName === "system.hat" && roll.total === 9) {
 				roll.toMessage({
 					user: game.user.id,  // avoid deprecation warning, backwards compatible
 					speaker: ChatMessage.getSpeaker({ actor: this.actor }),
@@ -93,7 +94,7 @@ export class HoneyHeistActorSheet extends foundry.appv1.sheets.ActorSheet {
 				: game.i18n.localize("HH.FrustrationMessage");
 			const chatMessage = isBearRoll
 				? `${game.i18n.localize("HH.RollForBear")}: ${rollSuccess}. <p>${actionMessage}</p>`
-				: `${game.i18n.localize("HH.RollForCriminal")}: ${rollSuccess}. <p>${actionMessage}</p?`;
+				: `${game.i18n.localize("HH.RollForCriminal")}: ${rollSuccess}. <p>${actionMessage}</p>`;
 
 			// FRUSTRATION: When the plan fails and you run into
 			// difficulty, move one point from Criminal into Bear.

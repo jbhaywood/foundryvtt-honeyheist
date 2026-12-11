@@ -38,11 +38,7 @@
         <div class="attribute">
           <label>{{localize 'HH.BearDesciptor'}}</label>
           <select name="system.descriptor" data-type="String">
-            {{#select system.descriptor}}
-              {{#each system.descriptors as |descriptor key|}}
-                <option value="{{key}}">{{descriptor.label}}</option>
-              {{/each}}
-            {{/select}}
+            {{selectOptions system.descriptors selected=system.descriptor labelAttr="label"}}
           </select>
           <img class="attribute-roll expand no-border" data-roll="1d6+1"
             src="/systems/honey-heist/resources/icons/die-six.svg" height="25" width="25" />
@@ -50,11 +46,7 @@
         <div class="attribute">
           <label>{{localize 'HH.BearType'}}</label>
           <select name="system.bear-type" data-type="String">
-            {{#select system.bear-type}}
-              {{#each system.bear-types as |bear-type key|}}
-                <option value="{{key}}">{{bear-type.label}}</option>
-              {{/each}}
-            {{/select}}
+            {{selectOptions system.bear-types selected=system.bear-type labelAttr="label"}}
           </select>
           <img class="attribute-roll expand no-border" data-roll="1d6+1"
             src="/systems/honey-heist/resources/icons/die-six.svg" height="25" width="25" />
@@ -62,11 +54,7 @@
         <div class="attribute">
           <label>{{localize 'HH.BearRole'}}</label>
           <select name="system.role" data-type="String">
-            {{#select system.role}}
-              {{#each system.roles as |role key|}}
-                <option value="{{key}}">{{role.label}}</option>
-              {{/each}}
-            {{/select}}
+            {{selectOptions system.roles selected=system.role labelAttr="label"}}
           </select>
           <img class="attribute-roll expand no-border" data-roll="1d6+1"
             src="/systems/honey-heist/resources/icons/die-six.svg" height="25" width="25" />
@@ -74,11 +62,7 @@
         <div class="attribute">
           <label>{{localize 'HH.BearHat'}}</label>
           <select id="hat-roll" name="system.hat" data-type="String">
-            {{#select system.hat}}
-              {{#each system.hats as |hat key|}}
-                <option value="{{key}}">{{hat.label}}</option>
-              {{/each}}
-            {{/select}}
+            {{selectOptions system.hats selected=system.hat labelAttr="label"}}
           </select>
           <img class="attribute-roll expand no-border" data-roll="1d8+1"
             src="/systems/honey-heist/resources/icons/die-eight.svg" height="25" width="25" />
@@ -86,11 +70,7 @@
         <div class="attribute hat2">
           <label>{{localize 'HH.BearHat1'}}</label>
           <select name="system.hat2a" data-type="String">
-            {{#select system.hat2a}}
-              {{#each (removeProperty system.hats "roll-twice") as |hat key|}}
-                <option value="{{key}}">{{hat.label}}</option>
-              {{/each}}
-            {{/select}}
+            {{selectOptions (removeProperty system.hats "roll-twice") selected=system.hat2a labelAttr="label"}}
           </select>
           <img class="attribute-roll expand no-border" data-roll="1d7+1"
             src="/systems/honey-heist/resources/icons/die-eight.svg" height="25" width="25" />
@@ -98,11 +78,7 @@
         <div class="attribute hat2">
           <label>{{localize 'HH.BearHat2'}}</label>
           <select name="system.hat2b" data-type="String">
-            {{#select system.hat2b}}
-              {{#each (removeProperty system.hats "roll-twice") as |hat key|}}
-                <option value="{{key}}">{{hat.label}}</option>
-              {{/each}}
-            {{/select}}
+            {{selectOptions (removeProperty system.hats "roll-twice") selected=system.hat2b labelAttr="label"}}
           </select>
           <img class="attribute-roll expand no-border" data-roll="1d7+1"
             src="/systems/honey-heist/resources/icons/die-eight.svg" height="25" width="25" />
