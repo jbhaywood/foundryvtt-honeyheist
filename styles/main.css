@@ -338,3 +338,31 @@ input[type="datetime-local"] {
 .honeyheist.application .add-item {
   cursor: pointer;
 }
+.honeyheist.application .sheet-panel.has-disguise {
+  grid-template-rows: max-content max-content max-content 1fr;
+}
+.honeyheist.application #disguise-panel .disguise-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 2px solid #1a1c20;
+}
+.honeyheist.application #disguise-panel .disguise-header h2 {
+  border-bottom: none;
+  flex: 1;
+}
+.honeyheist.application #disguise-panel .disguise-header .check-human {
+  cursor: pointer;
+}
+.honeyheist.application #disguise-panel .disguise-slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 10px;
+  margin-top: 6px;
+}
+.honeyheist.application #disguise-panel .disguise-slot {
+  display: grid;
+  grid-template-columns: 72px 1fr 25px;
+  gap: 10px;
+  align-items: center;
+}

@@ -221,4 +221,36 @@
 	.add-item {
 		cursor: pointer;
 	}
+	// Optional disguise section
+	.sheet-panel.has-disguise {
+		grid-template-rows: max-content max-content max-content 1fr;
+	}
+	#disguise-panel {
+		.disguise-header {
+			display: flex;
+			align-items: baseline;
+			gap: @margin;
+			border-bottom: 2px solid @textColorOld;
+
+			h2 {
+				border-bottom: none;
+				flex: 1;
+			}
+			.check-human {
+				cursor: pointer;
+			}
+		}
+		.disguise-slots {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 6px @margin;
+			margin-top: 6px;
+		}
+		.disguise-slot {
+			display: grid;
+			grid-template-columns: 72px 1fr 25px;
+			gap: @margin;
+			align-items: center;
+		}
+	}
 }

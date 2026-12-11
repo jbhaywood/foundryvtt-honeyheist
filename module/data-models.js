@@ -5,6 +5,9 @@ const BIOGRAPHY = "<p>It’s Honeycon. You are going to undertake the greatest h
 /** A stat runs from 0 to 6; reaching 6 in either one ends the game for that bear. */
 const stat = () => new NumberField({ required: true, nullable: false, integer: true, min: 0, max: 6, initial: 3 });
 
+/** A disguise slot holds its d6 result, or 0 before it's rolled (or, for the accessory, when there isn't one). */
+const disguiseRoll = () => new NumberField({ required: true, nullable: false, integer: true, min: 0, max: 6, initial: 0 });
+
 /** An attribute holds a key from one of the HONEYHEIST choice lists, or "" before it's chosen. */
 const choice = () => new StringField({ required: true, blank: true, initial: "" });
 
@@ -25,8 +28,26 @@ export class CharacterData extends foundry.abstract.TypeDataModel {
 			role: choice(),
 			hat: choice(),
 			hat2a: choice(),
-			hat2b: choice()
+			hat2b: choice(),
+			// Optional fan-made disguise rules (see HONEYHEIST.disguise).
+			disguise: new SchemaField({
+				colour: disguiseRoll(),
+				top: disguiseRoll(),
+				pattern: disguiseRoll(),
+				bottom: disguiseRoll(),
+				accessory: disguiseRoll()
+			})
 		};
+	}
+
+	/** @override */
+	prepareDerivedData() {
+		// The Human Believability Score is the total of the four outfit rolls, plus
+		// the accessory's modifier. It's null until all four have been rolled.
+		const d = this.disguise;
+		const outfit = [d.colour, d.top, d.pattern, d.bottom];
+		const modifier = CONFIG.HONEYHEIST.disguise.accessoryModifier[d.accessory] ?? 0;
+		d.hbs = outfit.every((v) => v > 0) ? outfit.reduce((a, b) => a + b, 0) + modifier : null;
 	}
 }
 

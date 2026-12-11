@@ -19,6 +19,21 @@ Hooks.once("init", async function () {
 	DocumentSheetConfig.registerSheet(Actor, "honeyheist", HoneyHeistActorSheet, { label: "Honey Heist Character Sheet (Default)", makeDefault: true });
 	DocumentSheetConfig.registerSheet(Item, "honeyheist", HoneyHeistItemSheet, { label: "Honey Heist Item Sheet (Default)", makeDefault: true });
 
+	// Optional, fan-made disguise rules (upstream issue #9). Off by default.
+	game.settings.register("honey-heist", "disguises", {
+		name: "HH.SettingDisguisesName",
+		hint: "HH.SettingDisguisesHint",
+		scope: "world",
+		config: true,
+		type: Boolean,
+		default: false,
+		onChange: () => {
+			for (const app of foundry.applications.instances.values()) {
+				if (app instanceof HoneyHeistActorSheet) app.render({ position: { height: HoneyHeistActorSheet.sheetHeight } });
+			}
+		}
+	});
+
 	// Load the sheet templates up front so the first sheet opens without a fetch.
 	foundry.applications.handlebars.loadTemplates([
 		"systems/honey-heist/templates/actor-sheet.html",

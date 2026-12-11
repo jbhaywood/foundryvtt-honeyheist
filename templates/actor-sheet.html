@@ -1,4 +1,4 @@
-<div class="sheet-panel">
+<div class="sheet-panel{{#if disguisesEnabled}} has-disguise{{/if}}">
   {{!-- Sheet div --}}
   <div id="stat-panel">
     <img class="profile-img" src="{{actor.img}}" data-edit="img" data-action="editImage" title="{{actor.name}}" height="100" width="100" />
@@ -117,6 +117,33 @@
       </prose-mirror>
     </div>
   </div>
+  {{!-- Optional, fan-made disguise rules --}}
+  {{#if disguisesEnabled}}
+  <div id="disguise-panel">
+    <div class="disguise-header">
+      <h2>{{localize 'HH.DisguiseTitle'}}</h2>
+      <span class="hbs" title="{{localize 'HH.HBSLong'}}">{{localize 'HH.HBS'}}: <strong>{{hbs}}</strong></span>
+      <a class="check-human" data-action="checkHuman" title="{{localize 'HH.HumanCheckTooltip'}}">
+        <i class="fas fa-user-secret"></i> {{localize 'HH.HumanCheck'}}
+      </a>
+    </div>
+    <div class="disguise-slots">
+      {{#each disguiseSlots}}
+      <div class="disguise-slot{{#if optional}} optional{{/if}}">
+        <label>{{label}}</label>
+        <select name="system.disguise.{{field}}" data-dtype="Number">
+          {{selectOptions choices selected=value}}
+        </select>
+        {{#if @root.editable}}
+        <img class="disguise-roll expand no-border" data-action="rollDisguise" data-field="{{field}}"
+          title="{{#if optional}}{{localize 'HH.DisguiseAccessoryTooltip'}}{{else}}{{localize 'HH.DisguiseRollTooltip'}}{{/if}}"
+          src="/systems/honey-heist/resources/icons/die-six.svg" height="25" width="25" />
+        {{/if}}
+      </div>
+      {{/each}}
+    </div>
+  </div>
+  {{/if}}
   {{!-- Items! --}}
   <div id="items-panel">
     <h2>{{localize 'HH.ItemsTitle'}}</h2>
